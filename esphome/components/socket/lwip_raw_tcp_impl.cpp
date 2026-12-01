@@ -157,7 +157,18 @@ int LWIPRawCommon::shutdown(int how) {
     return -1;
   }
   LWIP_LOG("tcp_shutdown(%p shut_rx=%d shut_tx=%d)", this->pcb_, shut_rx ? 1 : 0, shut_tx ? 1 : 0);
-  err_t err = tcp_shutdown(this->pcb_, shut_rx, shut_tx);
+  err_t err;
+  if (shut_rx && shut_tx && this->pcb_->state != LISTEN) {
+    // For the raw API, shutting down both directions of a connection is tcp_close(). lwIP may free the PCB
+    // before that call returns: one that never connected (CLOSED, SYN_SENT), or a connection with unread
+    // data, which is reset. No error callback reports it, so the PCB must not be used again: a later close()
+    // or the destructor would free it a second time. A listening PCB is left to tcp_shutdown(), which
+    // rejects it.
+    err = pcb_detach_close(this->pcb_);
+    this->pcb_ = nullptr;
+  } else {
+    err = tcp_shutdown(this->pcb_, shut_rx, shut_tx);
+  }
   if (err != ERR_OK) {
     LWIP_LOG("  -> err %d", err);
     errno = lwip_err_to_errno(err);
