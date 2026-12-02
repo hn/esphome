@@ -1,0 +1,12 @@
+substitutions:
+  sx127x_cs_pin: GPIO5
+  sx127x_rst_pin: GPIO4
+  sx127x_dio1_pin: GPIO17
+  sx126x_cs_pin: GPIO12
+  sx126x_rst_pin: GPIO13
+  sx126x_busy_pin: GPIO25
+  sx126x_dio1_pin: GPIO26
+
+packages:
+  spi: !include ../../test_build_components/common/spi/esp32-idf.yaml
+  mbus: !include common-radio-sx.yaml

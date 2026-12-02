@@ -1,0 +1,71 @@
+esphome:
+  name: uart-mock-mbus-wired-readout
+
+host:
+api:
+  batch_delay: 0ms
+logger:
+  level: DEBUG
+
+external_components:
+  - source:
+      type: local
+      path: EXTERNAL_COMPONENT_PATH
+
+# Loads the uart component; the meter sits on the mock UART below
+uart:
+  baud_rate: 2400
+  port: /dev/null
+
+# A meter that acknowledges SND_NKE and answers REQ_UD2 with the RSP_UD of a water meter (71 bytes, long
+# header, no encryption). The answer arrives the way a line delivers it: after the answer time, in pieces.
+uart_mock:
+  id: mock_uart
+  baud_rate: 2400
+  parity: EVEN
+  on_tx:
+    - then:
+        - lambda: |-
+            static const std::vector<uint8_t> SND_NKE = {0x10, 0x40, 0xFE, 0x3E, 0x16};
+            static const std::vector<uint8_t> REQ_UD2 = {0x10, 0x7B, 0xFE, 0x79, 0x16};
+            static const std::vector<uint8_t> RSP_UD = {
+                0x68, 0x41, 0x41, 0x68, 0x08, 0x00, 0x72, 0x73, 0x02, 0x26, 0x23, 0xFA, 0x12, 0x02, 0x07,
+                0x38, 0x00, 0x00, 0x00, 0x04, 0x78, 0x71, 0xEC, 0x62, 0x01, 0x04, 0x6D, 0x14, 0x14, 0x2E,
+                0x35, 0x04, 0x13, 0x4E, 0x49, 0x00, 0x00, 0x44, 0x13, 0x63, 0x00, 0x00, 0x00, 0x84, 0x01,
+                0x13, 0x79, 0x1E, 0x00, 0x00, 0x42, 0x6C, 0x1F, 0x3C, 0x02, 0x6C, 0x3F, 0x3C, 0x02, 0xFD,
+                0x17, 0x00, 0x00, 0x03, 0xFD, 0x0C, 0x08, 0x00, 0x00, 0x70, 0x16};
+            if (data == SND_NKE) {
+              id(mock_uart).inject_to_rx_buffer_delayed({0xE5}, 30);
+            } else if (data == REQ_UD2) {
+              uint32_t delay_ms = 30;
+              for (size_t pos = 0; pos < RSP_UD.size(); pos += 16) {
+                const size_t end = std::min(pos + 16, RSP_UD.size());
+                id(mock_uart).inject_to_rx_buffer_delayed(
+                    std::vector<uint8_t>(RSP_UD.begin() + pos, RSP_UD.begin() + end), delay_ms);
+                delay_ms += 20;
+              }
+            }
+
+mbus:
+  id: meter
+  wired_uart_id: mock_uart
+  primary_address: 254
+  update_interval: never
+
+sensor:
+  - platform: mbus
+    mbus_id: meter
+    name: "Volume"
+    dif: 0x04
+    vif: 0x13
+  - platform: mbus
+    mbus_id: meter
+    name: "Volume Storage 1"
+    dif: 0x44
+    vif: 0x13
+
+button:
+  - platform: template
+    name: "Read"
+    on_press:
+      - component.update: meter

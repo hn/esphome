@@ -1,0 +1,28 @@
+---
+esphome:
+  name: test
+
+esp32:
+  board: esp32dev
+
+uart:
+  - id: meter_uart
+    tx_pin: GPIO17
+    rx_pin: GPIO16
+    baud_rate: 2400
+    parity: EVEN
+
+mbus:
+  - id: meter
+    wired_uart_id: meter_uart
+    secondary_address: 0x232602FFFA12FFFF
+    max_datagrams: 3
+
+sensor:
+  - platform: mbus
+    mbus_id: meter
+    name: Volume
+    dif: 0x44
+    vif: 0x13
+    storage: 1
+    vife: [0x3C]

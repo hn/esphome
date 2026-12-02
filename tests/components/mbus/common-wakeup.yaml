@@ -1,0 +1,6 @@
+mbus:
+  - id: mbus_wired_wakeup
+    wired_uart_id: uart_bus
+    primary_address: 254
+    update_interval: never
+    wakeup_after_idle: 10s

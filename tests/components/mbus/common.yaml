@@ -1,0 +1,75 @@
+mbus:
+  - id: mbus_wired_primary
+    wired_uart_id: uart_bus
+    primary_address: 1
+    update_interval: 60s
+    max_datagrams: 3
+    dump_records: true
+    on_receive:
+      - lambda: |-
+          ESP_LOGD("mbus", "%s ci=%02X %u bytes", LOG_STR_ARG(mbus::mbus_result_to_str(result)), ci,
+                   (unsigned) data.size());
+  - id: mbus_wired_secondary
+    wired_uart_id: uart_bus
+    secondary_address: 0x232602FFFA12FFFF
+    update_interval: never
+
+sensor:
+  - platform: mbus
+    mbus_id: mbus_wired_primary
+    name: MBus Wired Volume
+    dif: 0x04
+    vif: 0x13
+    storage: 0
+    tariff: 0
+    subunit: 0
+    function: instantaneous
+  - platform: mbus
+    mbus_id: mbus_wired_secondary
+    name: MBus Wired Backflow
+    dif: 0x44
+    vif: 0x13
+    vife: [0x3C]
+
+binary_sensor:
+  - platform: mbus
+    mbus_id: mbus_wired_primary
+    name: MBus Wired Leakage
+    dif: 0x02
+    vif: 0x7D
+    vif_ext: 0x7D17
+    bit: 6
+
+text_sensor:
+  - platform: mbus
+    mbus_id: mbus_wired_primary
+    name: MBus Wired Time
+    dif: 0x04
+    vif: 0x6D
+
+button:
+  - platform: template
+    name: MBus Wired Actions
+    on_press:
+      - mbus.send_nke: mbus_wired_primary
+      - mbus.request_ud2:
+          id: mbus_wired_primary
+          parse_records: false
+          max_retries: 1
+          on_success:
+            - logger.log:
+                format: "ci=%02X %u bytes"
+                args: [ci, (unsigned) data.size()]
+          on_error:
+            - logger.log:
+                format: "%s"
+                args: [LOG_STR_ARG(mbus::mbus_result_to_str(result))]
+      - mbus.send_ud:
+          id: mbus_wired_secondary
+          ci: 0x51
+          data: [0x0F, 0x01]
+          wait_for_response: false
+      - mbus.send_ud:
+          id: mbus_wired_secondary
+          ci: !lambda "return 0x51;"
+          data: !lambda "return {0x0F, 0x02};"

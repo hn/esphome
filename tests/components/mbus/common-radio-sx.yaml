@@ -1,0 +1,52 @@
+sx127x:
+  id: mbus_sx127x
+  cs_pin: ${sx127x_cs_pin}
+  rst_pin: ${sx127x_rst_pin}
+  dio1_pin: ${sx127x_dio1_pin}
+  modulation: FSK
+  frequency: 868.95MHz
+  bitrate: 100000
+  deviation: 38kHz
+  bandwidth: 250_0kHz
+  sync_value: [0x54, 0x3D]
+  bitsync: true
+  crc_enable: false
+  packet_mode: true
+  payload_length: !lambda |-
+    return esphome::mbus::wmbus_frame_codec::expected_packet_length(x);
+
+sx126x:
+  id: mbus_sx126x
+  hw_version: sx1262
+  rf_switch: true
+  cs_pin: ${sx126x_cs_pin}
+  rst_pin: ${sx126x_rst_pin}
+  busy_pin: ${sx126x_busy_pin}
+  dio1_pin: ${sx126x_dio1_pin}
+  modulation: FSK
+  frequency: 868.95MHz
+  bitrate: 100000
+  deviation: 38kHz
+  bandwidth: 234_3kHz
+  sync_value: [0x54, 0x3D]
+  crc_enable: false
+  payload_length: 255
+
+mbus:
+  - id: mbus_radio_sx127x
+    radio_sx127x_id: mbus_sx127x
+    dump_records: true
+  - id: mbus_radio_sx126x
+    radio_sx126x_id: mbus_sx126x
+
+sensor:
+  - platform: mbus
+    mbus_id: mbus_radio_sx127x
+    name: MBus Radio Volume SX127x
+    dif: 0x04
+    vif: 0x13
+  - platform: mbus
+    mbus_id: mbus_radio_sx126x
+    name: MBus Radio Volume SX126x
+    dif: 0x04
+    vif: 0x13

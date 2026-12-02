@@ -1,0 +1,41 @@
+cc1101:
+  id: mbus_cc1101
+  cs_pin: ${cs_pin}
+  gdo0_pin: ${gdo0_pin}
+  frequency: 868.95MHz
+  modulation_type: "2-FSK"
+  symbol_rate: 100000
+  sync_mode: "16/16"
+  sync1: 0x54
+  sync0: 0x3D
+  crc_enable: false
+  packet_mode: true
+  packet_length: !lambda |-
+    return esphome::mbus::wmbus_frame_codec::expected_packet_length(x);
+
+mbus:
+  - id: mbus_radio_cc1101
+    radio_cc1101_id: mbus_cc1101
+    encryption_key: "000102030405060708090A0B0C0D0E0F"
+    meter_id: 0x23260273
+    compact_frames: true
+    on_receive:
+      - lambda: |-
+          ESP_LOGD("mbus", "%s ci=%02X %u bytes rssi=%.0f", LOG_STR_ARG(mbus::mbus_result_to_str(result)), ci,
+                   (unsigned) data.size(), rssi);
+
+sensor:
+  - platform: mbus
+    mbus_id: mbus_radio_cc1101
+    name: MBus Radio Volume
+    dif: 0x04
+    vif: 0x13
+
+binary_sensor:
+  - platform: mbus
+    mbus_id: mbus_radio_cc1101
+    name: MBus Radio Leakage
+    dif: 0x02
+    vif: 0x7D
+    vif_ext: 0x7D17
+    bit: 6
