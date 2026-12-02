@@ -126,7 +126,7 @@ TEST(MbusWiredFrameCodec, ParseLong) {
     EXPECT_EQ(parse_frame(rsp.data(), length, &frame), ParseResult::PARSE_RESULT_INCOMPLETE);
     EXPECT_EQ(frame.size, (length >= 3 ? rsp.size() : 0));
   }
-  EXPECT_EQ(parse_frame(rsp.data(), rsp.size(), &frame), ParseResult::PARSE_RESULT_FRAME);
+  ASSERT_EQ(parse_frame(rsp.data(), rsp.size(), &frame), ParseResult::PARSE_RESULT_FRAME);
   EXPECT_TRUE(frame.type == FrameType::FRAME_TYPE_LONG && frame.size == 71);
   EXPECT_TRUE(frame.control == CONTROL_RSP_UD && frame.address == 0 && frame.ci == 0x72);
   EXPECT_TRUE(frame.data == rsp.data() + 7 && frame.data_length == 0x41 - 3);
@@ -167,7 +167,7 @@ TEST(MbusWiredFrameCodec, ParseLong) {
 
   // The answer to a read command: RSP_UD with manufacturer specific data behind the long header
   const std::vector<uint8_t> command_rsp = from_hex(fixtures::WATERSTARM_WIRED_RSP_UD_COMMAND);
-  EXPECT_EQ(parse_frame(command_rsp.data(), command_rsp.size(), &frame), ParseResult::PARSE_RESULT_FRAME);
+  ASSERT_EQ(parse_frame(command_rsp.data(), command_rsp.size(), &frame), ParseResult::PARSE_RESULT_FRAME);
   EXPECT_TRUE(is_rsp_ud(frame) && frame.ci == 0x72 && frame.data_length == 16);
   EXPECT_EQ(frame.data[12], 0xF6);
 }
